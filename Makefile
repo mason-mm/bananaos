@@ -17,19 +17,29 @@ ASFLAGS := -f elf64
 LDFLAGS := -m elf_x86_64 -nostdlib -static -z text -z max-page-size=0x1000 \
            -T src/arch/x86_64/linker.ld
 
-C_SOURCES := $(wildcard src/kernel/*.c src/libk/string/*.c src/libk/stdlib/*.c)
-ASM_SOURCES := $(wildcard src/arch/x86_64/*.asm)
-
-OBJ := $(patsubst src/%.c,build/%.c.o,$(C_SOURCES)) \
-       $(patsubst src/%.asm,build/%.asm.o,$(ASM_SOURCES))
+OBJ := \
+	build/arch/x86_64/boot.asm.o \
+	build/kernel/main.c.o \
+	build/kernel/serial.c.o \
+	build/libk/string/memcpy.c.o \
+	build/libk/string/memmove.c.o \
+	build/libk/string/memset.c.o \
+	build/libk/string/memcmp.c.o \
+	build/libk/string/strlen.c.o \
+	build/libk/stdlib/abort.c.o \
+	build/libk/stdio/kprintf.c.o
 
 KERNEL := build/bananaos.elf
 ISO := build/bananaos.iso
 ISO_ROOT := build/iso_root
 LIMINE_TOOL := limine/limine
 EFI_BOOT := $(firstword $(wildcard limine/BOOTX64.EFI limine/limine-uefi.x64.efi limine/limine-x64.efi))
+COMPILE_DB := compile_commands.json
 
-all: $(ISO)
+all: $(COMPILE_DB) $(ISO)
+
+$(COMPILE_DB): Makefile
+	@python3 -c 'import json, os; cwd = os.getcwd(); cc = "$(CC)"; flags = "$(CFLAGS)".split(); srcs = ["src/kernel/main.c", "src/kernel/serial.c", "src/libk/string/memcpy.c", "src/libk/string/memmove.c", "src/libk/string/memset.c", "src/libk/string/memcmp.c", "src/libk/string/strlen.c", "src/libk/stdlib/abort.c", "src/libk/stdio/kprintf.c"]; entries = [{"directory": cwd, "command": f"{cc} " + " ".join(flags) + f" -c {s} -o build/{s[4:]}.o", "file": s} for s in srcs if os.path.exists(s)]; open("$(COMPILE_DB)", "w").write(json.dumps(entries, indent=2) + "\n")'
 
 $(LIMINE_TOOL): limine/limine.c
 	$(HOST_CC) $(HOST_CFLAGS) $< -o $@
@@ -58,8 +68,12 @@ run: $(ISO)
 uefi-run: $(ISO)
 	@OVMF_CODE=$$(find /usr/share -name "OVMF_CODE*.fd" 2>/dev/null | head -n 1); \
 	OVMF_VARS_SRC=$$(find /usr/share -name "OVMF_VARS*.fd" 2>/dev/null | head -n 1); \
-	if [ -z "$$OVMF_CODE" ]; then echo "Install edk2-ovmf first: sudo pacman -Syu --needed edk2-ovmf"; exit 1; fi; \
-	if [ -n "$$OVMF_VARS_SRC" ]; then cp "$$OVMF_VARS_SRC" /tmp/OVMF_VARS.fd; \
+	if [ -z "$$OVMF_CODE" ]; then \
+		echo "OVMF firmware not found. Install it with: sudo pacman -Syu --needed edk2-ovmf"; \
+		exit 1; \
+	fi; \
+	if [ -n "$$OVMF_VARS_SRC" ]; then \
+		cp "$$OVMF_VARS_SRC" /tmp/OVMF_VARS.fd; \
 		qemu-system-x86_64 -M q35 -m 256M -cdrom $(ISO) -serial stdio -no-reboot -no-shutdown \
 			-drive if=pflash,format=raw,readonly=on,file="$$OVMF_CODE" \
 			-drive if=pflash,format=raw,file=/tmp/OVMF_VARS.fd; \
@@ -68,6 +82,9 @@ uefi-run: $(ISO)
 			-drive if=pflash,format=raw,readonly=on,file="$$OVMF_CODE"; \
 	fi
 
+clean:
+	rm -rf build $(LIMINE_TOOL) $(COMPILE_DB)
+
 build/%.c.o: src/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -75,8 +92,5 @@ build/%.c.o: src/%.c
 build/%.asm.o: src/%.asm
 	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) $< -o $@
-
-clean:
-	rm -rf build $(LIMINE_TOOL)
 
 .PHONY: all run uefi-run clean

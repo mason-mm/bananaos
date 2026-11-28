@@ -6,6 +6,8 @@ build/
 *.img
 
 limine/
+.cache/
+compile_commands.json
 
 *.swp
 *~
