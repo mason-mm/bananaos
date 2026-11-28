@@ -19,8 +19,11 @@ LDFLAGS := -m elf_x86_64 -nostdlib -static -z text -z max-page-size=0x1000 \
 
 OBJ := \
 	build/arch/x86_64/boot.asm.o \
+	build/arch/x86_64/isr.asm.o \
 	build/kernel/main.c.o \
 	build/kernel/serial.c.o \
+	build/kernel/gdt.c.o \
+	build/kernel/idt.c.o \
 	build/libk/string/memcpy.c.o \
 	build/libk/string/memmove.c.o \
 	build/libk/string/memset.c.o \
@@ -39,7 +42,7 @@ COMPILE_DB := compile_commands.json
 all: $(COMPILE_DB) $(ISO)
 
 $(COMPILE_DB): Makefile
-	@python3 -c 'import json, os; cwd = os.getcwd(); cc = "$(CC)"; flags = "$(CFLAGS)".split(); srcs = ["src/kernel/main.c", "src/kernel/serial.c", "src/libk/string/memcpy.c", "src/libk/string/memmove.c", "src/libk/string/memset.c", "src/libk/string/memcmp.c", "src/libk/string/strlen.c", "src/libk/stdlib/abort.c", "src/libk/stdio/kprintf.c"]; entries = [{"directory": cwd, "command": f"{cc} " + " ".join(flags) + f" -c {s} -o build/{s[4:]}.o", "file": s} for s in srcs if os.path.exists(s)]; open("$(COMPILE_DB)", "w").write(json.dumps(entries, indent=2) + "\n")'
+	@python3 -c 'import json, os; cwd = os.getcwd(); cc = "$(CC)"; flags = "$(CFLAGS)".split(); srcs = ["src/kernel/main.c", "src/kernel/serial.c", "src/kernel/gdt.c", "src/kernel/idt.c", "src/libk/string/memcpy.c", "src/libk/string/memmove.c", "src/libk/string/memset.c", "src/libk/string/memcmp.c", "src/libk/string/strlen.c", "src/libk/stdlib/abort.c", "src/libk/stdio/kprintf.c"]; entries = [{"directory": cwd, "command": f"{cc} " + " ".join(flags) + f" -c {s} -o build/{s[4:]}.o", "file": s} for s in srcs if os.path.exists(s)]; open("$(COMPILE_DB)", "w").write(json.dumps(entries, indent=2) + "\n")'
 
 $(LIMINE_TOOL): limine/limine.c
 	$(HOST_CC) $(HOST_CFLAGS) $< -o $@
