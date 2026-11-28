@@ -1,0 +1,13 @@
+build/
+*.o
+*.elf
+*.bin
+*.iso
+*.img
+
+limine/
+
+*.swp
+*~
+.DS_Store
+Thumbs.db

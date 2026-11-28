@@ -1,0 +1,20 @@
+{
+  "configurations": [
+    {
+      "name": "BananaOS-x86_64",
+      "compilerPath": "/home/mason/opt/cross/bin/x86_64-elf-gcc",
+      "cStandard": "gnu11",
+      "intelliSenseMode": "linux-gcc-x64",
+      "includePath": [
+        "${workspaceFolder}/src/libk/include",
+        "${workspaceFolder}/src/kernel/include",
+        "${workspaceFolder}/limine"
+      ],
+      "defines": [
+        "__is_kernel",
+        "__x86_64__"
+      ]
+    }
+  ],
+  "version": 4
+}
