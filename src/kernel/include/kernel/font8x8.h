@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 Mason Maday */
 
-#ifndef KERNEL_FONT8X8_H
-#define KERNEL_FONT8X8_H
+#ifndef _KERNEL_FONT8X8_H
+#define _KERNEL_FONT8X8_H
 
 #include <stdint.h>
 
