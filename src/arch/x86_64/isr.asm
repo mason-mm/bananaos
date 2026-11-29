@@ -3,6 +3,7 @@
 bits 64
 section .text
 extern exception_dispatch
+extern irq_dispatch
 
 %macro STUB_WITHOUT_ERR 1
 global stub_%1
@@ -52,6 +53,24 @@ STUB_WITH_ERR    29
 STUB_WITH_ERR    30
 STUB_WITHOUT_ERR 31
 
+; Remapped PIC IRQs (32..47)
+STUB_WITHOUT_ERR 32
+STUB_WITHOUT_ERR 33
+STUB_WITHOUT_ERR 34
+STUB_WITHOUT_ERR 35
+STUB_WITHOUT_ERR 36
+STUB_WITHOUT_ERR 37
+STUB_WITHOUT_ERR 38
+STUB_WITHOUT_ERR 39
+STUB_WITHOUT_ERR 40
+STUB_WITHOUT_ERR 41
+STUB_WITHOUT_ERR 42
+STUB_WITHOUT_ERR 43
+STUB_WITHOUT_ERR 44
+STUB_WITHOUT_ERR 45
+STUB_WITHOUT_ERR 46
+STUB_WITHOUT_ERR 47
+
 common_stub:
     push rax
     push rbx
@@ -70,8 +89,15 @@ common_stub:
     push r15
 
     mov rdi, rsp
+    cmp qword [rsp + 120], 32
+    jae .call_irq
     call exception_dispatch
+    jmp .after_dispatch
 
+.call_irq:
+    call irq_dispatch
+
+.after_dispatch:
     pop r15
     pop r14
     pop r13

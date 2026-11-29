@@ -25,6 +25,8 @@ OBJ := \
 	build/kernel/gdt.c.o \
 	build/kernel/idt.c.o \
 	build/kernel/fb.c.o \
+	build/kernel/pic.c.o \
+	build/kernel/pit.c.o \
 	build/libk/string/memcpy.c.o \
 	build/libk/string/memmove.c.o \
 	build/libk/string/memset.c.o \

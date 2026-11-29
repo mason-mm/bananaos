@@ -1,11 +1,13 @@
 /* Copyright (c) 2026 Mason Maday */
 
-#include <kernel/idt.h>
 #include <kernel/gdt.h>
+#include <kernel/idt.h>
+#include <kernel/pic.h>
+#include <kernel/pit.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#define IDT_VECTOR_COUNT 32
+#define IDT_VECTOR_COUNT 48
 #define IDT_GATE_INTERRUPT_64 0x8E
 
 struct __attribute__((packed)) idt_gate {
@@ -56,7 +58,24 @@ extern void stub_29(void);
 extern void stub_30(void);
 extern void stub_31(void);
 
-static const char* const cpu_exception_names[IDT_VECTOR_COUNT] = {
+extern void stub_32(void);
+extern void stub_33(void);
+extern void stub_34(void);
+extern void stub_35(void);
+extern void stub_36(void);
+extern void stub_37(void);
+extern void stub_38(void);
+extern void stub_39(void);
+extern void stub_40(void);
+extern void stub_41(void);
+extern void stub_42(void);
+extern void stub_43(void);
+extern void stub_44(void);
+extern void stub_45(void);
+extern void stub_46(void);
+extern void stub_47(void);
+
+static const char* const cpu_exception_names[32] = {
     "Division Error",
     "Debug",
     "Non-Maskable Interrupt",
@@ -115,7 +134,9 @@ void idt_install(void) {
         stub_0,  stub_1,  stub_2,  stub_3,  stub_4,  stub_5,  stub_6,  stub_7,
         stub_8,  stub_9,  stub_10, stub_11, stub_12, stub_13, stub_14, stub_15,
         stub_16, stub_17, stub_18, stub_19, stub_20, stub_21, stub_22, stub_23,
-        stub_24, stub_25, stub_26, stub_27, stub_28, stub_29, stub_30, stub_31
+        stub_24, stub_25, stub_26, stub_27, stub_28, stub_29, stub_30, stub_31,
+        stub_32, stub_33, stub_34, stub_35, stub_36, stub_37, stub_38, stub_39,
+        stub_40, stub_41, stub_42, stub_43, stub_44, stub_45, stub_46, stub_47
     };
 
     for (uint8_t i = 0; i < IDT_VECTOR_COUNT; i++) {
@@ -126,13 +147,13 @@ void idt_install(void) {
     idt_ptr.offset = (uint64_t)(uintptr_t)&idt_table[0];
 
     __asm__ volatile("lidt (%0)" : : "r"(&idt_ptr) : "memory");
-    kprintf("[OK] IDT Installed %u exception gates at %p\n",
+    kprintf("[IDT] Installed %u interrupt/exception gates at %p\n",
             (unsigned int)IDT_VECTOR_COUNT, (void*)(uintptr_t)idt_ptr.offset);
 }
 
 void exception_dispatch(struct cpu_regs_frame* regs) {
     uint64_t vec = regs->int_no;
-    const char* name = (vec < IDT_VECTOR_COUNT) ? cpu_exception_names[vec] : "Unknown";
+    const char* name = (vec < 32u) ? cpu_exception_names[vec] : "Unknown";
 
     kprintf("\n[PANIC] CPU Exception %llu (%s) | err=%llu | RIP=0x%llx | RSP=0x%llx\n",
             (unsigned long long)vec,
@@ -141,7 +162,7 @@ void exception_dispatch(struct cpu_regs_frame* regs) {
             (unsigned long long)regs->rip,
             (unsigned long long)regs->rsp);
 
-    if (vec == 14) {
+    if (vec == 14u) {
         kprintf("[PANIC] Page Fault CR2=0x%llx\n", (unsigned long long)read_cr2());
     }
 
@@ -152,4 +173,14 @@ void exception_dispatch(struct cpu_regs_frame* regs) {
             (unsigned long long)regs->rdx);
 
     abort();
+}
+
+void irq_dispatch(struct cpu_regs_frame* regs) {
+    uint8_t irq = (uint8_t)(regs->int_no - PIC1_OFFSET);
+
+    if (irq == 0u) {
+        pit_on_tick();
+    }
+
+    pic_send_eoi(irq);
 }

@@ -32,5 +32,6 @@ struct cpu_regs_frame {
 
 void idt_install(void);
 void exception_dispatch(struct cpu_regs_frame* regs);
+void irq_dispatch(struct cpu_regs_frame* regs);
 
 #endif
