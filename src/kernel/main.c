@@ -10,6 +10,7 @@
 #include <kernel/pic.h>
 #include <kernel/pit.h>
 #include <kernel/pmm.h>
+#include <kernel/vmm.h>
 #include <limine.h>
 
 __attribute__((used, section(".limine_requests")))
@@ -53,6 +54,25 @@ void kmain(void) {
         klog_ok("Initialized physical memory manager");
     } else {
         klog_fail("Failed to initialize physical memory manager");
+    }
+
+    vmm_init();
+    if (vmm_ready()) {
+        uint64_t test_phys = pmm_alloc_page();
+        uint64_t test_virt = 0xFFFFFFFF90000000ULL;
+        if (test_phys != 0 && vmm_map_page(test_virt, test_phys, VMM_READ_WRITE | VMM_NO_EXECUTE)) {
+            volatile uint64_t* ptr = (volatile uint64_t*)(uintptr_t)test_virt;
+            *ptr = 0xBA4A4A4A00000001ULL;
+            uint64_t resolved = vmm_get_phys(test_virt);
+            kprintf("[VMM] mapped virt=0x%llx -> phys=0x%llx (val=0x%llx)\n",
+                    (unsigned long long)test_virt,
+                    (unsigned long long)resolved,
+                    (unsigned long long)*ptr);
+            vmm_unmap_page(test_virt, true);
+        }
+        klog_ok("Initialized virtual memory manager");
+    } else {
+        klog_fail("Failed to initialize virtual memory manager");
     }
 
     for (;;) {
