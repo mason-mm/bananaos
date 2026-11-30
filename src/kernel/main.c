@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 #include <kernel/serial.h>
 #include <kernel/fb.h>
 #include <kernel/gdt.h>
@@ -11,6 +12,7 @@
 #include <kernel/pit.h>
 #include <kernel/pmm.h>
 #include <kernel/vmm.h>
+#include <kernel/heap.h>
 #include <limine.h>
 
 __attribute__((used, section(".limine_requests")))
@@ -73,6 +75,23 @@ void kmain(void) {
         klog_ok("Initialized virtual memory manager");
     } else {
         klog_fail("Failed to initialize virtual memory manager");
+    }
+
+    heap_init(64ULL * 1024ULL, 16ULL * 1024ULL * 1024ULL);
+    if (heap_ready()) {
+        char* msg = (char*)kmalloc(64);
+        if (msg) {
+            memcpy(msg, "BananaOS heap alive!", 21);
+            kprintf("[HEAP] ptr=%p msg='%s' used=%llu free=%llu\n",
+                    (void*)msg,
+                    msg,
+                    (unsigned long long)heap_used_bytes(),
+                    (unsigned long long)heap_free_bytes());
+            kfree(msg);
+        }
+        klog_ok("Initialized kernel heap");
+    } else {
+        klog_fail("Failed to initialize kernel heap");
     }
 
     for (;;) {

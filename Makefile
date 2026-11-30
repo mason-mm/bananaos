@@ -29,6 +29,7 @@ OBJ := \
 	build/kernel/pit.c.o \
 	build/kernel/pmm.c.o \
 	build/kernel/vmm.c.o \
+	build/kernel/heap.c.o \
 	build/libk/string/memcpy.c.o \
 	build/libk/string/memmove.c.o \
 	build/libk/string/memset.c.o \
