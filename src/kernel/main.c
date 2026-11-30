@@ -9,6 +9,7 @@
 #include <kernel/idt.h>
 #include <kernel/pic.h>
 #include <kernel/pit.h>
+#include <kernel/pmm.h>
 #include <limine.h>
 
 __attribute__((used, section(".limine_requests")))
@@ -36,6 +37,23 @@ void kmain(void) {
     pit_init(100);
     __asm__ volatile("sti");
     klog_ok("Started PIT timer (100 Hz) and interrupts");
+
+    pmm_init();
+    if (pmm_ready()) {
+        uint64_t p1 = pmm_alloc_page();
+        uint64_t p2 = pmm_alloc_page();
+        uint64_t before_free = pmm_free_pages();
+        pmm_free_page(p1);
+        pmm_free_page(p2);
+        kprintf("[PMM] Test alloc p1=0x%llx p2=0x%llx | free before=%llu after=%llu\n",
+                (unsigned long long)p1,
+                (unsigned long long)p2,
+                (unsigned long long)before_free,
+                (unsigned long long)pmm_free_pages());
+        klog_ok("Initialized physical memory manager");
+    } else {
+        klog_fail("Failed to initialize physical memory manager");
+    }
 
     for (;;) {
         __asm__ volatile("hlt");
